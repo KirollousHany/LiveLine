@@ -1,0 +1,69 @@
+<header class="navbar sticky-top bg-white border-bottom ll-navbar">
+  <div class="container py-1">
+    <a routerLink="/" class="navbar-brand d-inline-flex align-items-center gap-2 fw-bold mb-0">
+      <img src="/logo.svg" alt="" width="42" height="42" class="d-inline-block" />
+      <span>{{ i18n.t('brandName') }}</span>
+    </a>
+
+    <div class="d-flex align-items-center gap-2">
+      @if (auth.isLoggedIn()) {
+        <a
+          [routerLink]="auth.role() === 'Admin' ? '/admin' : '/org/dashboard'"
+          class="btn ll-nav-pill btn-sm d-inline-flex align-items-center gap-2 fw-semibold"
+          [title]="auth.role() === 'Admin' ? i18n.t('adminLink') : i18n.t('dashboardLink')"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="7" height="7" x="3" y="3" rx="1"/>
+            <rect width="7" height="7" x="14" y="3" rx="1"/>
+            <rect width="7" height="7" x="14" y="14" rx="1"/>
+            <rect width="7" height="7" x="3" y="14" rx="1"/>
+          </svg>
+          <span class="d-none d-sm-inline">
+            {{ auth.role() === 'Admin' ? i18n.t('adminLink') : i18n.t('dashboardLink') }}
+          </span>
+        </a>
+
+        <button
+          type="button"
+          class="btn ll-nav-pill ll-nav-pill-icon ll-icon-btn-danger btn-sm d-inline-flex align-items-center justify-content-center"
+          (click)="requestLogout()"
+          [title]="i18n.t('logout')"
+          [attr.aria-label]="i18n.t('logout')"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        </button>
+      }
+
+      <button
+        type="button"
+        class="btn ll-nav-pill btn-sm d-inline-flex align-items-center gap-2 fw-semibold"
+        (click)="i18n.toggleLanguage()"
+        [title]="i18n.t('switchLang')"
+        [attr.aria-label]="i18n.t('switchLang')"
+      >
+        <span>{{ i18n.t('switchLang') }}</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+          <path d="M2 12h20"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+@if (showLogoutConfirm()) {
+  <ll-confirm-modal
+    [title]="i18n.t('logoutConfirmTitle')"
+    [description]="i18n.t('logoutConfirmDesc')"
+    [confirmText]="i18n.t('confirmYes')"
+    [cancelText]="i18n.t('confirmNo')"
+    variant="danger"
+    (confirm)="confirmLogout()"
+    (cancel)="cancelLogout()"
+  />
+}

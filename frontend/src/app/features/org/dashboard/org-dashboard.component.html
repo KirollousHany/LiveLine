@@ -1,0 +1,373 @@
+<main class="container py-4 py-md-5">
+  <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <div>
+      <h1 class="h4 fw-bold mb-1">
+        {{ i18n.t('orgWelcome', { name: auth.displayName() ?? '' }) }}
+      </h1>
+      <p class="small text-secondary mb-0">{{ i18n.t('orgDashboardSubtitle') }}</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary rounded-3 d-inline-flex align-items-center gap-2 px-4 py-2 ll-new-queue-btn"
+      (click)="openCreateModal()"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      <span>{{ i18n.t('newQueueBtn') }}</span>
+    </button>
+  </div>
+
+  @if (facade.errorMessage()) {
+    <div class="alert alert-danger small fw-semibold mb-4" role="alert">
+      {{ facade.errorMessage() }}
+    </div>
+  }
+
+  @if (facade.isLoading()) {
+    <div class="card border rounded-4 p-4 text-center text-secondary">
+      {{ i18n.t('loading') }}
+    </div>
+  } @else if (facade.queues().length === 0) {
+    <div class="card border rounded-4 p-5 text-center bg-white">
+      <p class="text-secondary mb-3">{{ i18n.t('noActiveQueues') }}</p>
+      <div>
+        <button type="button" class="btn btn-primary px-4" (click)="openCreateModal()">
+          {{ i18n.t('newQueueBtn') }}
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="row g-3">
+      @for (queue of facade.queues(); track queue.id) {
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="card h-100 shadow-sm border rounded-4">
+            <div class="card-body p-4 d-flex flex-column justify-content-between gap-3">
+              <div>
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                  <span class="badge text-bg-dark tabular-nums px-2 py-1">#{{ queue.id }}</span>
+                  <ll-status-badge [status]="queue.status" />
+                </div>
+
+                <h2 class="h5 fw-bold mb-1">{{ queue.title }}</h2>
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                  <span class="badge rounded-pill text-bg-light border text-secondary">
+                    {{ categoryLabel(queue.category) }}
+                  </span>
+                  @if (queue.scheduledStartUtc && (queue.status === 'NotStarted' || queue.status === 'Delayed')) {
+                    <span
+                      class="small fw-semibold tabular-nums"
+                      [class.text-secondary]="queue.status === 'NotStarted'"
+                      [class.text-warning-emphasis]="queue.status === 'Delayed'"
+                    >
+                      {{ i18n.t('startsAtLabel') }}:
+                      {{ effectiveStartTime(queue.scheduledStartUtc, queue.delayMinutes, queue.status) | date:'MMM d, h:mm a' }}
+                      @if (queue.scheduledEndUtc) {
+                        <span> – {{ queue.scheduledEndUtc | date:'h:mm a' }}</span>
+                      }
+                    </span>
+                  }
+                  @if (remainingFormatted(queue.turnEndsAtUtc, queue.status, queue.currentTurn); as timer) {
+                    <span class="badge rounded-pill text-bg-light border text-dark tabular-nums fw-semibold">
+                      {{ timer }}
+                    </span>
+                  }
+                </div>
+
+                @if (queue.status === 'InProgress') {
+                  <p class="small fw-semibold mt-2 mb-0 text-primary">
+                    @if (queue.upcomingCustomerName) {
+                      {{ i18n.t('upcomingPersonLabel') }}: {{ queue.upcomingCustomerName }}
+                    } @else {
+                      <span class="text-secondary">{{ i18n.t('openForNextLabel') }}</span>
+                    }
+                  </p>
+                } @else if (queue.upcomingCustomerName) {
+                  <p class="small fw-semibold mt-2 mb-0 text-dark">
+                    {{ i18n.t('firstInQueueLabel') }}: {{ queue.upcomingCustomerName }}
+                  </p>
+                }
+
+                @if (queue.note) {
+                  <p class="small text-secondary mt-3 mb-0 border-top pt-2">
+                    {{ queue.note }}
+                  </p>
+                }
+              </div>
+
+              <div class="d-flex align-items-center justify-content-between border-top pt-3">
+                <div>
+                  <div class="small text-secondary">{{ i18n.t('currentTurnLabel') }}</div>
+                  <div class="h3 fw-bold mb-0 tabular-nums">{{ queue.currentTurn }}</div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-light border btn-sm d-inline-flex align-items-center gap-1 px-2 py-2 fw-semibold tabular-nums"
+                    (click)="openEntriesModal(queue.id)"
+                    [title]="i18n.t('queuePeopleTitle')"
+                    [attr.aria-label]="i18n.t('queuePeopleTitle')"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                      <circle cx="9" cy="7" r="4"/>
+                      <line x1="19" y1="8" x2="19" y2="14"/>
+                      <line x1="22" y1="11" x2="16" y2="11"/>
+                    </svg>
+                    <span>{{ queue.entries.length }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-dark btn-sm fw-semibold px-3 py-2"
+                    (click)="onManageClick(queue.id)"
+                  >
+                    {{ i18n.t('manageQueueBtn') }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</main>
+
+@if (showCreateModal()) {
+  <div class="modal d-block bg-dark bg-opacity-50" tabindex="-1" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0 shadow-lg">
+        <div class="modal-header border-bottom px-4 py-3">
+          <h2 class="h5 fw-bold mb-0">{{ i18n.t('createQueueTitle') }}</h2>
+          <button
+            type="button"
+            class="btn-close"
+            (click)="closeCreateModal()"
+            [attr.aria-label]="i18n.t('cancel')"
+          ></button>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="onCreateSubmit()" novalidate>
+          <div class="modal-body p-4">
+            <div class="mb-3">
+              <label for="queue-title" class="form-label small fw-semibold">
+                {{ i18n.t('queueTitleLabel') }}
+              </label>
+              <input
+                id="queue-title"
+                type="text"
+                class="form-control"
+                [class.is-invalid]="submitted() && form.controls.title.invalid"
+                formControlName="title"
+                [placeholder]="i18n.t('queueTitlePlaceholder')"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="queue-category" class="form-label small fw-semibold">
+                {{ i18n.t('categoryLabel') }}
+              </label>
+              <select id="queue-category" class="form-select" formControlName="category">
+                @for (cat of categories; track cat.value) {
+                  <option [value]="cat.value">{{ i18n.t(cat.labelKey) }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <label for="queue-start-date" class="form-label small fw-semibold mb-0">
+                  {{ i18n.t('scheduledStartLabel') }}
+                </label>
+                <div class="d-flex gap-1">
+                  <button
+                    type="button"
+                    class="btn btn-sm rounded-pill px-3 py-1 fw-semibold"
+                    [class.btn-primary]="isQuickDaySelected(0)"
+                    [class.btn-light]="!isQuickDaySelected(0)"
+                    (click)="setQuickDay(0)"
+                  >
+                    {{ i18n.t('todayChip') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm rounded-pill px-3 py-1 fw-semibold"
+                    [class.btn-primary]="isQuickDaySelected(1)"
+                    [class.btn-light]="!isQuickDaySelected(1)"
+                    (click)="setQuickDay(1)"
+                  >
+                    {{ i18n.t('tomorrowChip') }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="mb-2">
+                <input
+                  id="queue-start-date"
+                  type="date"
+                  class="form-control"
+                  [class.is-invalid]="submitted() && form.controls.startDate.invalid"
+                  formControlName="startDate"
+                />
+              </div>
+
+              <div class="row g-2">
+                <div class="col-6">
+                  <label for="queue-start-time" class="form-label small text-secondary mb-1">
+                    {{ i18n.t('startTimeLabel') }}
+                  </label>
+                  <input
+                    id="queue-start-time"
+                    type="time"
+                    class="form-control"
+                    [class.is-invalid]="submitted() && form.controls.startTime.invalid"
+                    formControlName="startTime"
+                  />
+                </div>
+                <div class="col-6">
+                  <label for="queue-end-time" class="form-label small text-secondary mb-1">
+                    {{ i18n.t('scheduledEndLabel') }}
+                  </label>
+                  <input
+                    id="queue-end-time"
+                    type="time"
+                    class="form-control"
+                    [class.is-invalid]="isEndTimeInvalid()"
+                    formControlName="endTime"
+                  />
+                </div>
+              </div>
+
+              @if (isEndTimeInvalid()) {
+                <div class="invalid-feedback d-block small fw-semibold mt-1">
+                  {{ i18n.t('endTimeAfterStartError') }}
+                </div>
+              }
+
+              @if (submitted() && (form.controls.startDate.invalid || form.controls.startTime.invalid)) {
+                <div class="invalid-feedback d-block small fw-semibold mt-1">
+                  {{ i18n.t('scheduledStartInvalid') }}
+                </div>
+              }
+            </div>
+
+            <div class="mb-3">
+              <label for="queue-duration" class="form-label small fw-semibold">
+                {{ i18n.t('estimatedPerTurnLabel') }}
+              </label>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <input
+                  id="queue-duration"
+                  type="number"
+                  min="1"
+                  max="180"
+                  class="form-control tabular-nums"
+                  style="max-width: 110px;"
+                  [class.is-invalid]="submitted() && form.controls.estimatedMinutesPerTurn.invalid"
+                  formControlName="estimatedMinutesPerTurn"
+                />
+                @for (min of durationPresets; track min) {
+                  <button
+                    type="button"
+                    class="btn btn-sm rounded-pill px-3 fw-semibold"
+                    [class.btn-primary]="form.controls.estimatedMinutesPerTurn.value === min"
+                    [class.btn-light]="form.controls.estimatedMinutesPerTurn.value !== min"
+                    (click)="setDurationPreset(min)"
+                  >
+                    {{ min }} {{ i18n.t('minutesShort') }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="mb-0">
+              <label for="queue-note" class="form-label small fw-semibold">
+                {{ i18n.t('noteLabel') }}
+              </label>
+              <textarea
+                id="queue-note"
+                rows="2"
+                class="form-control"
+                formControlName="note"
+                [placeholder]="i18n.t('notePlaceholder')"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="modal-footer border-top px-4 py-3">
+            <button type="button" class="btn btn-light" (click)="closeCreateModal()">
+              {{ i18n.t('cancel') }}
+            </button>
+            <button type="submit" class="btn btn-primary px-4" [disabled]="facade.isCreating()">
+              {{ facade.isCreating() ? i18n.t('creatingQueue') : i18n.t('createQueueSubmit') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}
+
+@if (pendingFinishQueue(); as fq) {
+  <ll-confirm-modal
+    [title]="i18n.t('finishQueueConfirmTitle')"
+    [description]="i18n.t('allPeopleServedDesc')"
+    [confirmText]="i18n.t('finishQueueBtn')"
+    [cancelText]="i18n.t('confirmNo')"
+    variant="primary"
+    [isBusy]="facade.isSaving()"
+    (confirm)="confirmPendingFinish()"
+    (cancel)="cancelPendingFinish()"
+  />
+}
+
+@if (entriesModalQueue(); as eqModal) {
+  <ll-queue-entries-modal
+    [queue]="eqModal"
+    [isSaving]="facade.isSaving()"
+    (addEntry)="onAddEntryFromDashboard(eqModal.id, $event)"
+    (updateEntry)="onUpdateEntryFromDashboard(eqModal.id, $event)"
+    (deleteEntry)="onDeleteEntryFromDashboard(eqModal.id, $event)"
+    (close)="closeEntriesModal()"
+  />
+}
+
+@if (expiredQueue(); as eq) {
+  <ll-turn-expired-toast
+    [queueId]="eq.id"
+    [queueTitle]="eq.title"
+    [currentTurn]="eq.currentTurn"
+    [isSaving]="facade.isSaving()"
+    (advance)="onExpiredAdvance(eq.id)"
+    (extend)="onExpiredExtend(eq.id, $event)"
+    (dismiss)="onExpiredDismiss(eq.id)"
+  />
+} @else if (overdueQueue(); as oq) {
+  <ll-start-overdue-toast
+    [queueId]="oq.id"
+    [queueTitle]="oq.title"
+    [isSaving]="facade.isSaving()"
+    (startNow)="onOverdueStart(oq.id)"
+    (delay)="onOverdueDelay(oq, $event)"
+    (dismiss)="onOverdueDismiss(oq.id)"
+  />
+} @else if (successNotice()) {
+  <div class="toast-container position-fixed top-0 p-3 ll-toast-layer">
+    <div class="toast show align-items-center text-bg-success border-0 shadow-lg rounded-4" role="status" aria-live="polite">
+      <div class="d-flex">
+        <div class="toast-body fw-semibold">
+          {{ successNotice() }}
+        </div>
+        <button
+          type="button"
+          class="btn-close btn-close-white me-2 m-auto"
+          (click)="dismissToast()"
+          aria-label="Close"
+        ></button>
+      </div>
+    </div>
+  </div>
+}

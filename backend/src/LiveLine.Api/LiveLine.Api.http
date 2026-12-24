@@ -1,0 +1,11 @@
+@LiveLine.Api_HostAddress = http://localhost:5121
+
+GET {{LiveLine.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{LiveLine.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

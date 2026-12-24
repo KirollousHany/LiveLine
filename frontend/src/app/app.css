@@ -1,0 +1,5 @@
+.ll-global-toast {
+  z-index: 1100;
+  margin-top: 3.5rem;
+  inset-inline-end: 0;
+}

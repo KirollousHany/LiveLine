@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="LiveLine Symbol">
+  <defs>
+    <linearGradient id="grad-navy-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="40%" stop-color="#0d9488" />
+      <stop offset="100%" stop-color="#14b8a6" />
+    </linearGradient>
+
+    <linearGradient id="grad-teal-mint" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0f766e" />
+      <stop offset="60%" stop-color="#0d9488" />
+      <stop offset="100%" stop-color="#ccfbf1" />
+    </linearGradient>
+
+    <filter id="glow-live" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g transform="translate(18, 44)">
+    
+    <path d="M 32 30 C 32 30 32 108 32 112 C 32 126 44 138 58 138 L 110 138" fill="none" stroke="#475569" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="0.32" />
+
+    
+    <path d="M 52 14 L 52 108 C 52 126 66 140 84 140 L 140 140" fill="none" stroke="url(#grad-navy-teal)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" />
+
+    
+    <path d="M 72 32 L 72 96 C 72 110 82 120 96 120 L 152 120" fill="none" stroke="url(#grad-teal-mint)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
+
+    
+    <circle cx="166" cy="120" r="16" fill="#ccfbf1" opacity="0.25" />
+    <circle cx="166" cy="120" r="10" fill="none" stroke="#0d9488" stroke-width="2" opacity="0.7" />
+    <circle cx="166" cy="120" r="5.5" fill="#0d9488" filter="url(#glow-live)" />
+
+    
+    <path d="M 166 94 C 180 94 192 106 192 120" fill="none" stroke="#0d9488" stroke-width="4" stroke-linecap="round" />
+    <path d="M 166 82 C 187 82 204 99 204 120" fill="none" stroke="#0d9488" stroke-width="3" stroke-linecap="round" opacity="0.5" />
+  </g>
+</svg>

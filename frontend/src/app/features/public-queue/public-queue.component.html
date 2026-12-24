@@ -1,0 +1,183 @@
+<main class="container py-4 py-md-5" style="max-width: 540px;">
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <a routerLink="/" class="btn btn-outline-secondary btn-sm fw-semibold">
+      ← {{ i18n.t('backToHome') }}
+    </a>
+
+    <div class="d-flex align-items-center gap-2">
+      @if (facade.connectionState() === 'connected') {
+        <span class="badge rounded-pill text-bg-success px-2 py-1 small fw-semibold">
+          ● {{ i18n.t('liveConnected') }}
+        </span>
+      } @else if (facade.connectionState() === 'reconnecting') {
+        <span class="badge rounded-pill text-bg-warning px-2 py-1 small fw-semibold">
+          {{ i18n.t('liveReconnecting') }}
+        </span>
+      }
+
+      <button type="button" class="btn btn-light border btn-sm fw-semibold" (click)="onRefresh()">
+        {{ i18n.t('refreshBtn') }}
+      </button>
+    </div>
+  </div>
+
+  @if (facade.isLoading()) {
+    <div class="card border rounded-4 p-5 text-center text-secondary">
+      {{ i18n.t('loading') }}
+    </div>
+  } @else if (facade.error() === 'not-found') {
+    <div class="card border rounded-4 p-4 text-center">
+      <h1 class="h4 fw-bold mb-2">{{ i18n.t('queueNotFoundTitle', { id: queueId() }) }}</h1>
+      <p class="text-secondary small mb-3">{{ i18n.t('queueNotFoundDesc') }}</p>
+      <div>
+        <a routerLink="/" class="btn btn-primary btn-sm px-4">{{ i18n.t('backToHome') }}</a>
+      </div>
+    </div>
+  } @else if (facade.error() === 'rate-limited') {
+    <div class="alert alert-warning fw-semibold rounded-4">
+      {{ i18n.t('queueRateLimitedDesc') }}
+    </div>
+  } @else if (facade.error() === 'error') {
+    <div class="alert alert-danger fw-semibold rounded-4">
+      {{ i18n.t('serverUnreachable') }}
+    </div>
+  } @else if (facade.queue(); as q) {
+    <div class="card shadow-sm border rounded-4 mb-3">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <span class="badge text-bg-dark tabular-nums px-2 py-1">#{{ q.id }}</span>
+          <ll-status-badge [status]="q.status" />
+        </div>
+
+        <h1 class="h5 fw-bold mb-1">{{ q.title }}</h1>
+
+        @if (facade.effectiveStartTime(); as start) {
+          <p
+            class="small fw-semibold tabular-nums mb-0"
+            [class.text-secondary]="q.status === 'NotStarted'"
+            [class.text-warning-emphasis]="q.status === 'Delayed'"
+          >
+            {{ i18n.t('startsAtLabel') }}: {{ start | date:'MMM d, h:mm a' }}
+            @if (q.scheduledEndUtc) {
+              <span> – {{ q.scheduledEndUtc | date:'h:mm a' }}</span>
+            }
+          </p>
+        }
+      </div>
+    </div>
+
+    @if (q.status === 'Delayed' || q.status === 'Cancelled' || q.status === 'Finished' || q.note) {
+      <div
+        class="alert rounded-4 border fw-semibold mb-3"
+        [class.alert-warning]="q.status === 'Delayed' || (q.status === 'NotStarted' && q.note)"
+        [class.alert-danger]="q.status === 'Cancelled'"
+        [class.alert-secondary]="q.status === 'Finished' || (q.status === 'InProgress' && q.note)"
+        role="status"
+      >
+        @if (q.status === 'Delayed') {
+          <div class="fw-bold mb-1">{{ i18n.t('delayedNoticeTitle') }}</div>
+        } @else if (q.status === 'Cancelled') {
+          <div class="fw-bold mb-1">{{ i18n.t('cancelledNoticeTitle') }}</div>
+        } @else if (q.status === 'Finished') {
+          <div class="fw-bold mb-1">{{ i18n.t('finishedNoticeTitle') }}</div>
+        }
+        @if (q.note) {
+          <div class="small fw-normal">{{ q.note }}</div>
+        }
+      </div>
+    }
+
+    <div class="card shadow-sm border rounded-4 mb-3">
+      <div class="card-body p-4 text-center">
+        @if (!q.hasStarted && q.status === 'NotStarted') {
+          <p class="text-secondary fw-semibold mb-2">{{ i18n.t('notStartedYetTitle') }}</p>
+        }
+
+        <div class="small text-secondary fw-semibold mb-1">
+          {{ i18n.t('currentTurnLabel') }}
+        </div>
+        <div class="display-3 fw-bold tabular-nums mb-2">
+          {{ q.currentTurn }}
+        </div>
+
+        @if (facade.remainingFormatted(); as timer) {
+          <span class="badge rounded-pill text-bg-light border text-dark tabular-nums px-3 py-2 fw-semibold">
+            {{ i18n.t('turnTimerRemaining') }}: {{ timer }}
+          </span>
+        } @else if (facade.startsInFormatted(); as startsIn) {
+          <span class="badge rounded-pill text-bg-light border text-dark tabular-nums px-3 py-2 fw-semibold">
+            {{ i18n.t('startsInLabel') }}: {{ startsIn }}
+          </span>
+        }
+      </div>
+    </div>
+
+    <div class="card shadow-sm border rounded-4">
+      <div class="card-body p-4">
+        <h2 class="h6 fw-bold mb-3">{{ i18n.t('myTurnCardTitle') }}</h2>
+
+        <div class="d-flex gap-2 mb-3">
+          <input
+            type="text"
+            inputmode="numeric"
+            class="form-control tabular-nums"
+            [formControl]="myTurnControl"
+            [placeholder]="i18n.t('myTurnPlaceholder')"
+          />
+          <button
+            type="button"
+            class="btn btn-primary fw-semibold flex-shrink-0"
+            [disabled]="myTurnControl.invalid"
+            (click)="onSaveMyTurn()"
+          >
+            {{ i18n.t('saveMyTurnBtn') }}
+          </button>
+          @if (facade.myTurn() !== null) {
+            <button
+              type="button"
+              class="btn btn-light border fw-semibold flex-shrink-0"
+              (click)="onClearMyTurn()"
+            >
+              {{ i18n.t('clearMyTurnBtn') }}
+            </button>
+          }
+        </div>
+
+        @if (facade.myTurn(); as mine) {
+          <div
+            class="p-3 rounded-3 border"
+            [class.bg-danger-subtle]="facade.isMyTurnCancelled()"
+            [class.bg-success-subtle]="!facade.isMyTurnCancelled() && (q.currentTurn >= mine || facade.turnsAhead() === 1)"
+            [class.bg-light]="!facade.isMyTurnCancelled() && q.currentTurn < mine && facade.turnsAhead() !== 1"
+          >
+            <div class="fw-bold mb-1">{{ i18n.t('yourTurnIs', { turn: mine }) }}</div>
+
+            @if (facade.isMyTurnCancelled()) {
+              <div class="text-danger fw-bold">{{ i18n.t('myTurnCancelledMsg', { turn: mine }) }}</div>
+            } @else if (q.currentTurn === mine) {
+              <div class="text-success fw-bold">{{ i18n.t('yourTurnNowMsg') }}</div>
+            } @else if (q.currentTurn > mine) {
+              <div class="text-secondary small fw-semibold">
+                {{ i18n.t('turnPassedMsg', { turn: mine }) }}
+              </div>
+            } @else if (facade.turnsAhead() === 1) {
+              <div class="text-success fw-bold">{{ i18n.t('youAreNextMsg') }}</div>
+              @if (facade.estimatedWaitMinutes(); as waitMin) {
+                <div class="small text-secondary mt-1">
+                  {{ i18n.t('estWaitMsg', { min: waitMin }) }}
+                </div>
+              }
+            } @else if (facade.turnsAhead(); as ahead) {
+              <div class="fw-semibold">{{ i18n.t('turnsAheadMsg', { count: ahead }) }}</div>
+              @if (facade.estimatedWaitMinutes(); as waitMin) {
+                <div class="small text-secondary mt-1">
+                  {{ i18n.t('estWaitMsg', { min: waitMin }) }}
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</main>

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LiveLine.Api/LiveLine.Api.csproj" />
+    <Project Path="src/LiveLine.Application/LiveLine.Application.csproj" />
+    <Project Path="src/LiveLine.Domain/LiveLine.Domain.csproj" />
+    <Project Path="src/LiveLine.Infrastructure/LiveLine.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LiveLine.Tests/LiveLine.Tests.csproj" />
+  </Folder>
+</Solution>

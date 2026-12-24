@@ -1,0 +1,71 @@
+:root {
+  /* Calm Signal Palette + Bootstrap 5 Theme Variables */
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --border-color: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+
+  --brand-primary: #0d9488;
+  --brand-primary-hover: #0f766e;
+  --brand-primary-soft: #ccfbf1;
+
+  --status-live-bg: #ecfdf5;
+  --status-live-text: #047857;
+  --status-delay-bg: #fffbeb;
+  --status-delay-text: #b45309;
+  --status-cancel-bg: #fef2f2;
+  --status-cancel-text: #b91c1c;
+  --status-finish-bg: #eef2ff;
+  --status-finish-text: #4338ca;
+
+  --bs-primary: #0d9488;
+  --bs-primary-rgb: 13, 148, 136;
+  --bs-body-bg: #f8fafc;
+  --bs-body-color: #0f172a;
+  --bs-border-color: #e2e8f0;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 0.9375rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[dir='rtl'],
+html[dir='rtl'] body {
+  font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--brand-primary);
+  --bs-btn-border-color: var(--brand-primary);
+  --bs-btn-hover-bg: var(--brand-primary-hover);
+  --bs-btn-hover-border-color: var(--brand-primary-hover);
+  --bs-btn-active-bg: var(--brand-primary-hover);
+  --bs-btn-active-border-color: var(--brand-primary-hover);
+  --bs-btn-disabled-bg: var(--brand-primary);
+  --bs-btn-disabled-border-color: var(--brand-primary);
+  font-weight: 700;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 0.25rem rgba(13, 148, 136, 0.2);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ll-password-input {
+  padding-inline-end: 2.75rem;
+}
+
+.ll-password-toggle {
+  inset-inline-end: 0.25rem;
+}

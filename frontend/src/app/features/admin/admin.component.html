@@ -1,0 +1,203 @@
+<main class="container py-4 py-md-5">
+  <div class="mb-4">
+    <h1 class="h4 fw-bold mb-1">{{ i18n.t('adminTitle') }}</h1>
+    <p class="small text-secondary mb-0">{{ i18n.t('adminSubtitle') }}</p>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-12 col-lg-4">
+      <div class="card shadow-sm border rounded-4">
+        <div class="card-body p-4">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h2 class="h5 fw-bold mb-0">
+              {{ editingOrgId() !== null ? i18n.t('editOrgTitle', { id: editingOrgId()! }) : i18n.t('createOrgTitle') }}
+            </h2>
+            @if (editingOrgId() !== null) {
+              <button type="button" class="btn btn-light btn-sm" (click)="cancelEdit()">
+                {{ i18n.t('cancel') }}
+              </button>
+            }
+          </div>
+
+          @if (successMessage()) {
+            <div class="alert alert-success small fw-semibold" role="status">
+              {{ successMessage() }}
+            </div>
+          }
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger small fw-semibold" role="alert">
+              {{ errorMessage() }}
+            </div>
+          }
+
+          <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+            <div class="mb-3">
+              <label for="org-name" class="form-label small fw-semibold">
+                {{ i18n.t('orgNameLabel') }}
+              </label>
+              <input
+                id="org-name"
+                type="text"
+                class="form-control"
+                [class.is-invalid]="submitted() && form.controls.name.invalid"
+                formControlName="name"
+                [placeholder]="i18n.t('orgNamePlaceholder')"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="org-email" class="form-label small fw-semibold">
+                {{ i18n.t('emailLabel') }}
+              </label>
+              <input
+                id="org-email"
+                type="email"
+                class="form-control"
+                [class.is-invalid]="submitted() && form.controls.email.invalid"
+                formControlName="email"
+                [placeholder]="i18n.t('emailPlaceholder')"
+              />
+            </div>
+
+            <div class="mb-4">
+              <label for="org-password" class="form-label small fw-semibold">
+                {{ i18n.t('passwordLabel') }}
+              </label>
+              <input
+                id="org-password"
+                type="text"
+                class="form-control"
+                formControlName="password"
+                [placeholder]="editingOrgId() !== null ? i18n.t('optionalPasswordPlaceholder') : i18n.t('orgPasswordPlaceholder')"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="btn btn-primary w-100 py-2"
+              [disabled]="isSubmitting()"
+            >
+              @if (isSubmitting()) {
+                {{ i18n.t('creatingOrg') }}
+              } @else if (editingOrgId() !== null) {
+                {{ i18n.t('saveOrgBtn') }}
+              } @else {
+                {{ i18n.t('createOrgButton') }}
+              }
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-8">
+      <div class="card shadow-sm border rounded-4">
+        <div class="card-body p-4">
+          <h2 class="h5 fw-bold mb-3">{{ i18n.t('orgListTitle') }}</h2>
+
+          @if (isLoadingList()) {
+            <p class="text-secondary mb-0">{{ i18n.t('loading') }}</p>
+          } @else if (organizations().length === 0) {
+            <p class="text-secondary mb-0">{{ i18n.t('noOrgsYet') }}</p>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>{{ i18n.t('colId') }}</th>
+                    <th>{{ i18n.t('colName') }}</th>
+                    <th>{{ i18n.t('colEmail') }}</th>
+                    <th>{{ i18n.t('colStatus') }}</th>
+                    <th class="text-end"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (org of organizations(); track org.id) {
+                    <tr>
+                      <td class="tabular-nums fw-semibold">#{{ org.id }}</td>
+                      <td class="fw-semibold">{{ org.name }}</td>
+                      <td class="text-secondary small">{{ org.email }}</td>
+                      <td>
+                        <span
+                          class="badge rounded-pill"
+                          [class.text-bg-success]="org.isActive"
+                          [class.text-bg-secondary]="!org.isActive"
+                        >
+                          {{ org.isActive ? i18n.t('activeBadge') : i18n.t('inactiveBadge') }}
+                        </span>
+                      </td>
+                      <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                          <button
+                            type="button"
+                            class="btn btn-sm border-0 bg-transparent text-secondary p-2 ll-action-btn"
+                            (click)="startEdit(org)"
+                            [title]="i18n.t('editBtn')"
+                            [attr.aria-label]="i18n.t('editBtn')"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                            </svg>
+                          </button>
+
+                          <button
+                            type="button"
+                            class="btn btn-sm border-0 bg-transparent p-2 ll-action-btn"
+                            [class.text-warning-emphasis]="org.isActive"
+                            [class.ll-action-btn-warn]="org.isActive"
+                            [class.text-success]="!org.isActive"
+                            (click)="onToggleActive(org)"
+                            [title]="org.isActive ? i18n.t('pauseBtn') : i18n.t('activateBtn')"
+                            [attr.aria-label]="org.isActive ? i18n.t('pauseBtn') : i18n.t('activateBtn')"
+                          >
+                            @if (org.isActive) {
+                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="6" y="4" width="4" height="16"/>
+                                <rect x="14" y="4" width="4" height="16"/>
+                              </svg>
+                            } @else {
+                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="6 3 20 12 6 21 6 3"/>
+                              </svg>
+                            }
+                          </button>
+
+                          <button
+                            type="button"
+                            class="btn btn-sm border-0 bg-transparent text-danger p-2 ll-action-btn ll-action-btn-danger"
+                            (click)="requestDelete(org)"
+                            [title]="i18n.t('deleteBtn')"
+                            [attr.aria-label]="i18n.t('deleteBtn')"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M3 6h18"/>
+                              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                            </svg>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+@if (pendingDeleteOrg(); as del) {
+  <ll-confirm-modal
+    [title]="i18n.t('confirmDeleteOrg', { name: del.name })"
+    [description]="i18n.t('confirmDeleteOrgDesc')"
+    [confirmText]="i18n.t('deleteBtn')"
+    [cancelText]="i18n.t('confirmNo')"
+    variant="danger"
+    (confirm)="confirmDelete()"
+    (cancel)="cancelDelete()"
+  />
+}

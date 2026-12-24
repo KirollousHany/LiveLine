@@ -1,0 +1,98 @@
+<main class="container py-4 py-md-5">
+  <section class="mb-4 ll-hero">
+    <span class="badge rounded-pill ll-tagline-badge mb-2">
+      {{ i18n.t('brandTagline') }}
+    </span>
+    <h1 class="fw-bold mb-2" style="font-size: 1.9rem;">{{ i18n.t('heroTitle') }}</h1>
+    <p class="text-secondary mb-0" style="font-size: 1.02rem;">{{ i18n.t('heroSubtitle') }}</p>
+  </section>
+
+  @if (infoNotice()) {
+    <div class="alert alert-info fw-semibold mb-4" role="status">
+      {{ infoNotice() }}
+    </div>
+  }
+
+  <section class="row g-4 align-items-stretch">
+    <div class="col-12 col-lg-7">
+      <div class="card h-100 shadow-sm border rounded-4">
+        <div class="card-body p-4">
+          <h2 class="h5 fw-bold mb-3">{{ i18n.t('visitorCardTitle') }}</h2>
+
+          <form (submit)="$event.preventDefault(); onTrackSubmit()" novalidate>
+            <label for="queue-id-input" class="form-label small fw-semibold text-secondary">
+              {{ i18n.t('queueIdLabel') }}
+            </label>
+
+            <div class="d-flex flex-column flex-sm-row gap-2">
+              <input
+                id="queue-id-input"
+                type="text"
+                inputmode="numeric"
+                class="form-control py-2 tabular-nums"
+                [class.is-invalid]="submitted() && invalidIdError()"
+                [formControl]="queueIdControl"
+                [placeholder]="i18n.t('queueIdPlaceholder')"
+              />
+              <button type="submit" class="btn btn-primary py-2 px-4 flex-shrink-0">
+                {{ i18n.t('trackButton') }}
+              </button>
+            </div>
+
+            @if (submitted() && invalidIdError()) {
+              <div class="invalid-feedback d-block fw-semibold mt-2" role="alert">
+                {{ i18n.t('invalidQueueId') }}
+              </div>
+            }
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <div class="card h-100 border rounded-4 ll-org-card">
+        <div class="card-body p-4 d-flex flex-column justify-content-between">
+          @if (auth.isLoggedIn() && auth.role() === 'Organization') {
+            <div>
+              <h2 class="h5 fw-bold mb-2">{{ i18n.t('orgManageCardTitle') }}</h2>
+              <p class="text-secondary mb-4" style="font-size: 0.93rem;">
+                {{ i18n.t('orgManageCardDesc', { name: auth.displayName() ?? '' }) }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-outline-dark py-2 w-100 fw-semibold"
+              (click)="onOrgLoginClick()"
+            >
+              {{ i18n.t('orgManageButton') }}
+            </button>
+          } @else if (auth.isLoggedIn() && auth.role() === 'Admin') {
+            <div>
+              <h2 class="h5 fw-bold mb-2">{{ i18n.t('adminManageCardTitle') }}</h2>
+              <p class="text-secondary mb-4" style="font-size: 0.93rem;">{{ i18n.t('adminManageCardDesc') }}</p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-outline-dark py-2 w-100 fw-semibold"
+              (click)="onOrgLoginClick()"
+            >
+              {{ i18n.t('adminManageButton') }}
+            </button>
+          } @else {
+            <div>
+              <h2 class="h5 fw-bold mb-2">{{ i18n.t('orgCardTitle') }}</h2>
+              <p class="text-secondary mb-4" style="font-size: 0.93rem;">{{ i18n.t('orgCardDesc') }}</p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-outline-dark py-2 w-100 fw-semibold"
+              (click)="onOrgLoginClick()"
+            >
+              {{ i18n.t('orgLoginButton') }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+</main>

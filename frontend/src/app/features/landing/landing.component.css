@@ -1,0 +1,15 @@
+.ll-hero {
+  max-width: 680px;
+}
+
+.ll-tagline-badge {
+  background-color: var(--brand-primary-soft);
+  color: var(--brand-primary-hover);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.45rem 0.9rem;
+}
+
+.ll-org-card {
+  background-color: var(--bg-subtle);
+}
