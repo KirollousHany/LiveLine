@@ -61,15 +61,3 @@ npm install
 npx ng serve
 ```
 - App runs on `http://localhost:4200`
-
----
-
-## Production Deployment Checklist
-- **Frontend:** Deploy `frontend/` to **Vercel** or **Cloudflare Pages** (update `API_BASE_URL` in `src/app/core/config/api.config.ts`).
-- **Backend + SQL Server:** Deploy `backend/` to **MonsterASP.NET** (free tier includes MS SQL Server + native IIS WebSockets).
-- **Required Environment Variables:**
-  - `ConnectionStrings__DefaultConnection`
-  - `Jwt__Key` (32+ random characters), `Jwt__Issuer`, `Jwt__Audience`
-  - `Admin__Email`, `Admin__Password`
-  - `Cors__AllowedOrigins__0=https://your-frontend-domain.vercel.app` (explicit origin required for SignalR `.AllowCredentials()`)
-- **WebSockets:** Ensure WebSockets are enabled on the host and serve both frontend and backend over `HTTPS` / `WSS`.
