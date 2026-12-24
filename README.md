@@ -18,7 +18,6 @@ People waste hours waiting in crowded waiting rooms—often only to discover aft
 ## Tech Stack
 - **Frontend:** Angular (Standalone Components, Signals, Reactive Forms), Bootstrap 5, `@microsoft/signalr`
 - **Backend:** ASP.NET Core Web API (.NET), Clean Architecture (4 layers), EF Core + **SQL Server**, JWT Bearer Authentication, **SignalR**, IP Rate Limiting
-- **Testing:** xUnit (Domain state transition rules & ownership authorization)
 
 ---
 
@@ -27,129 +26,12 @@ People waste hours waiting in crowded waiting rooms—often only to discover aft
 ```text
 LiveLine/
 ├── backend/
-│   ├── src/
-│   │   ├── LiveLine.Domain/          # Core Entities (Organization, Queue, QueueEntry), Enums, Exceptions
-│   │   ├── LiveLine.Application/     # Focused Services (Auth, AdminOrganization, OrgQueue, PublicQueue), DTOs, Mappers
-│   │   ├── LiveLine.Infrastructure/  # SQL Server DbContext, Migrations, Repositories, JWT & PasswordHasher
-│   │   └── LiveLine.Api/             # Thin Controllers (endpoints only), SignalR QueueHub, GlobalExceptionHandler
-│   └── tests/
-│       └── LiveLine.Tests/           # xUnit unit tests
+│   └── src/
+│       ├── LiveLine.Domain/          # Core Entities (Organization, Queue, QueueEntry), Enums, Exceptions
+│       ├── LiveLine.Application/     # Focused Services (Auth, AdminOrganization, OrgQueue, PublicQueue), DTOs, Mappers
+│       ├── LiveLine.Infrastructure/  # SQL Server DbContext, Migrations, Repositories, JWT & PasswordHasher
+│       └── LiveLine.Api/             # Thin Controllers (endpoints only), SignalR QueueHub, GlobalExceptionHandler
 └── frontend/                         # Angular Standalone App + Bootstrap 5 (RTL/LTR)
-```
-
-### System Architecture
-```mermaid
-flowchart LR
-    Phone["Visitor Phone Browser (Angular SPA)"]
-    Desk["Org / Admin Browser (Angular SPA + JWT)"]
-
-    subgraph Api["LiveLine.Api (Thin Controllers + SignalR)"]
-        PubCtrl["PublicQueuesController (Per-IP Rate Limited)"]
-        OrgCtrl["OrgQueuesController & AuthController (Per-IP Rate Limited)"]
-        AdminCtrl["AdminOrganizationsController (Admin Role)"]
-        Hub["QueueHub (/hubs/queue)"]
-    end
-
-    subgraph App["LiveLine.Application (Services)"]
-        Services["AuthService | AdminOrganizationService | OrgQueueService | PublicQueueService"]
-    end
-
-    subgraph Infra["LiveLine.Infrastructure (Repositories)"]
-        Repos["OrganizationRepository | QueueRepository"]
-        DB[("SQL Server (LiveLineDb)")]
-    end
-
-    Phone -->|"GET /api/public/queues/{id}"| PubCtrl
-    Phone <-->|"WSS /hubs/queue"| Hub
-    Desk -->|"REST + Bearer JWT"| OrgCtrl
-    Desk -->|"REST + Bearer JWT"| AdminCtrl
-    PubCtrl --> Services
-    OrgCtrl --> Services
-    AdminCtrl --> Services
-    Services --> Repos
-    Services --> Hub
-    Repos --> DB
-```
-
-### Database Schema (ERD)
-```mermaid
-erDiagram
-    ORGANIZATION ||--o{ QUEUE : "manages"
-    QUEUE ||--o{ QUEUE_ENTRY : "contains"
-
-    ORGANIZATION {
-        int Id PK
-        string Name
-        string Email UK
-        string PasswordHash
-        bool IsActive
-        datetime CreatedAtUtc
-    }
-
-    QUEUE {
-        int Id PK "Identity(101, 1)"
-        int OrganizationId FK
-        string Title
-        string Category
-        string Status
-        int CurrentTurn
-        datetime ScheduledStartUtc
-        datetime ScheduledEndUtc
-        int DelayMinutes
-        int EstimatedMinutesPerTurn
-        datetime TurnEndsAtUtc
-        string Note
-    }
-
-    QUEUE_ENTRY {
-        int Id PK
-        int QueueId FK
-        int TurnNumber "Fixed sequential number"
-        string CustomerName
-        string PhoneNumber "Egyptian 010/011/012/015"
-        bool IsCancelled "Soft-cancel & auto-skip"
-    }
-```
-
-### Queue Lifecycle & State Rules
-```mermaid
-stateDiagram-v2
-    [*] --> NotStarted : Create Queue (Turn = 0, Est. min/turn)
-    NotStarted --> NotStarted : Overdue +5m alert (Start or Delay)
-    NotStarted --> Delayed : Delay Queue (+DelayMinutes)
-    NotStarted --> Cancelled : Cancel Queue
-    NotStarted --> InProgress : +1 Next Turn (Starts TurnEndsAtUtc timer)
-
-    Delayed --> Delayed : Overdue +5m after delayed start (Re-delay or Start)
-    Delayed --> InProgress : +1 Next Turn (Clears delay & starts timer)
-    Delayed --> Cancelled : Cancel Queue
-
-    InProgress --> InProgress : +1 Next Turn (Auto-skips cancelled entries & resets timer) / Extend (+ExtraMinutes)
-    InProgress --> Finished : Finish Queue (or confirm modal after last active person)
-
-    Finished --> [*] : Blocked on /q/{id} by activeQueueGuard
-    Cancelled --> [*] : Blocked on /q/{id} by activeQueueGuard
-```
-
-### Real-Time Sync Sequence (SignalR)
-```mermaid
-sequenceDiagram
-    actor Visitor as Visitor Phone
-    participant SPA as Angular Public Page
-    participant Hub as SignalR QueueHub
-    participant API as OrgQueuesController
-    participant Svc as OrgQueueService
-    participant DB as SQL Server
-
-    Visitor->>SPA: Opens /q/101
-    SPA->>API: GET /api/public/queues/101
-    SPA->>Hub: JoinQueue(101)
-    Note over API,DB: Organization clicks "+1 Next Turn"
-    API->>Svc: AdvanceTurnAsync(orgId, 101, +1)
-    Svc->>DB: SaveChangesAsync()
-    Svc->>Hub: NotifyQueueUpdatedAsync(PublicQueueDto)
-    Hub-->>SPA: Push "QueueUpdated"
-    SPA-->>Visitor: Turn & countdown update live without refresh
 ```
 
 ---
@@ -179,12 +61,6 @@ npm install
 npx ng serve
 ```
 - App runs on `http://localhost:4200`
-
-### 3. Run Automated Tests
-```powershell
-cd backend
-dotnet test
-```
 
 ---
 
